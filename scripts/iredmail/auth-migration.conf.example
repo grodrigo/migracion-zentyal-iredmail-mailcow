@@ -1,0 +1,64 @@
+# /etc/auth-migration.conf
+#
+# Example configuration for auth-migration.py
+# Copy to /etc/auth-migration.conf and adjust the values
+# for the target environment.
+#
+
+[general]
+
+# User lookup method.
+lookup = search
+
+# Enable detailed logging during migration.
+# Disable after validation in production.
+debug = yes
+
+# Log file.
+# log_file = /var/log/auth-migration.log
+log_file = /tmp/auth-migration.log
+
+# Verify the password against the local LDAP after updating it.
+verify_after_update = yes
+
+# Password hash scheme used by the local LDAP. (not used)
+# password_scheme = SSHA
+
+# LDAP attribute used as the login identifier.
+login_attribute = mail
+
+
+[local]
+
+#PASSWORD_POR_DEFECTO
+initial_password=PASSWORD_POR_DEFECTO
+
+# Local iRedMail LDAP.
+uri = ldap://127.0.0.1:389
+
+# Service account with permission to search and modify users.
+bind_dn = cn=vmail,dc=example,dc=org
+
+# Password for the local LDAP service account.
+bind_password = CHANGE_ME
+
+# Base DN containing the mail domains and users.
+base_dn = o=domains,dc=example,dc=org
+
+# LDAP attribute containing the user's password.
+password_attribute = userPassword
+
+
+[zentyal]
+
+# Zentyal LDAP.
+uri = ldap://10.0.0.10:390
+
+# Read-only account used to authenticate against Zentyal.
+bind_dn = cn=zentyalro,dc=example,dc=org
+
+# User lookup method.
+lookup = template
+
+# DN template used to locate the user in Zentyal.
+user_dn_template = uid={user},ou=Users,dc=example,dc=org

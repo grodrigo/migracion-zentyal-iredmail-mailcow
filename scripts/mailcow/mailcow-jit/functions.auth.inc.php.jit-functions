@@ -1,0 +1,157 @@
+// ============================================
+// JIT / Zentyal fallback
+// ============================================
+
+function zentyal_fallback_enabled(): bool
+{
+    return filter_var(
+        getenv('ZENTYAL_FALLBACK_ENABLED'),
+        FILTER_VALIDATE_BOOLEAN
+    );
+}
+
+function zentyal_fallback_login($mail, $password)
+{
+    $uid = explode('@', strtolower($mail))[0];
+
+    $dn = sprintf(
+        "uid=%s,%s",
+        $uid,
+        getenv("ZENTYAL_FALLBACK_BASE")
+    );
+
+    $conn = @ldap_connect(
+        getenv("ZENTYAL_FALLBACK_HOST"),
+        (int)getenv("ZENTYAL_FALLBACK_PORT")
+    );
+
+    if (!$conn) {
+        error_log("Zentyal fallback: cannot connect");
+        return false;
+    }
+
+    ldap_set_option($conn, LDAP_OPT_PROTOCOL_VERSION, 3);
+    ldap_set_option($conn, LDAP_OPT_NETWORK_TIMEOUT, 3);
+    ldap_set_option($conn, LDAP_OPT_TIMELIMIT, 3);
+
+    $result = @ldap_bind(
+        $conn,
+        $dn,
+        $password
+    );
+
+    @ldap_unbind($conn);
+
+    return $result;
+}
+
+function migrate_password_from_zentyal(
+    $dn,
+    $user,
+    $password
+)
+{
+    error_log(
+        "Password migration started for {$user}"
+    );
+
+    if (!openldap_update_password(
+        $dn,
+        $password
+    )) {
+        error_log(
+            "Password migration failed for {$user}"
+        );
+
+        return false;
+    }
+
+    error_log(
+        "Password migration completed for {$user}"
+    );
+
+    return true;
+}
+
+function openldap_update_password(
+    string $dn,
+    string $password
+)
+{
+    $conn = ldap_connect(
+        getenv("OPENLDAP_HOST"),
+        (int)getenv("OPENLDAP_PORT")
+    );
+
+    if (!$conn) {
+        error_log("OpenLDAP: connect failed");
+        return false;
+    }
+
+    ldap_set_option($conn, LDAP_OPT_PROTOCOL_VERSION, 3);
+    ldap_set_option($conn, LDAP_OPT_NETWORK_TIMEOUT, 3);
+
+    if (!@ldap_bind(
+        $conn,
+        getenv("OPENLDAP_BIND_DN"),
+        getenv("OPENLDAP_BIND_PASSWORD")
+    )) {
+        error_log("OpenLDAP: admin bind failed");
+        ldap_unbind($conn);
+        return false;
+    }
+
+    $ok = @ldap_exop_passwd(
+        $conn,
+        $dn,
+        null,
+        $password
+    );
+
+    ldap_unbind($conn);
+
+    if (!$ok) {
+        error_log("OpenLDAP: password update failed");
+        return false;
+    }
+
+    return verify_openldap_password($dn, $password);
+}
+
+function verify_openldap_password(
+    string $dn,
+    string $password
+)
+{
+    $conn = ldap_connect(
+        getenv("OPENLDAP_HOST"),
+        (int)getenv("OPENLDAP_PORT")
+    );
+
+    if (!$conn) {
+        return false;
+    }
+
+    ldap_set_option(
+        $conn,
+        LDAP_OPT_PROTOCOL_VERSION,
+        3
+    );
+
+    ldap_set_option(
+        $conn,
+        LDAP_OPT_NETWORK_TIMEOUT,
+        3
+    );
+
+    $ok = @ldap_bind(
+        $conn,
+        $dn,
+        $password
+    );
+
+    ldap_unbind($conn);
+
+    return $ok;
+}
+

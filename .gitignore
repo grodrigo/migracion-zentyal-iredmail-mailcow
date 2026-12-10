@@ -1,0 +1,27 @@
+# Configuración local / secretos
+/scripts/config.py
+/scripts/iredmail/auth-migration.conf
+/passwordportal/app/passwordportal_config.py
+
+# Datos generados / sensibles
+*.csv
+*.txt
+*.ldif
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Estado / temporales
+migration.state
+work/
+
+# Archivos de entorno / secretos
+.env
+.env.*
+*.secret
+*.key
+*.pem
