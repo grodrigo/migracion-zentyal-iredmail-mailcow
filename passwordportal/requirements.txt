@@ -1,0 +1,6 @@
+Flask==3.1.1
+Flask-Limiter==4.0.0
+requests==2.32.4
+gunicorn==23.0.0
+ldap3
+PyMySQL==1.1.1

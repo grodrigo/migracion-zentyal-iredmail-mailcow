@@ -1,0 +1,58 @@
+$authenticated = false;
+
+  try {
+    $authenticated = $iam_provider->auth()->attempt($user_res['dn'], $pass);
+  } catch (Exception $e) {
+    // Maintain original behavior
+    $_SESSION['return'] = array();
+    $_SESSION['return'][] = array(
+      'type' => 'danger',
+      'log' => array(__FUNCTION__, $user, '*', $e->getMessage()),
+      'msg' => 'generic_server_error'
+    );
+
+    error_log(
+      "OpenLDAP auth exception for {$user}: " .
+      $e->getMessage()
+    );
+
+    return false;
+  }
+
+  if (!$authenticated) {
+    if (!zentyal_fallback_enabled()) {
+      return false;
+    }
+
+    error_log(
+      "Trying Zentyal fallback for {$user}"
+    );
+
+    if (!zentyal_fallback_login($user, $pass)) {
+      error_log(
+        "Zentyal fallback failed for {$user}"
+      );
+
+      return false;
+    }
+
+    error_log(
+      "Zentyal fallback login succeeded for {$user}"
+    );
+
+    if (!migrate_password_from_zentyal(
+      $user_res['dn'],
+      $user,
+      $pass
+    )) {
+      error_log(
+        "Password migration failed for {$user}"
+      );
+
+      return false;
+    }
+
+    error_log(
+      "Password migration completed for {$user}"
+    );
+  }

@@ -1,0 +1,3 @@
+reference_commit=d1feebf
+reference_file=data/web/inc/functions.auth.inc.php
+reference_sha256=25c9db7ad0d310cdeb6109c3bc1096a0112e83ab51e1229af34e5c9546ea46ba

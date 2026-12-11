@@ -6,6 +6,8 @@
 # Datos generados / sensibles
 *.csv
 *.txt
+!requirements.txt
+!scripts/mailcow/mailcow-jit/*.txt
 *.ldif
 
 # Logs
